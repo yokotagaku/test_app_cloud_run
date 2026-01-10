@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <title>Binary Classification Prediction</title>
+
+  <!-- ★ 追加：CSS 読み込み -->
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand-title">Binary Classification Prediction</div>
+      <div class="brand-subtitle">CSV をアップロードして推論結果を取得します</div>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="card">
+      <h1>CSV をアップロードして推論</h1>
+      <p class="lead">
+        CSV ファイルを選択し、「推論する」を押してください。
+      </p>
+
+      <label for="file">CSV ファイル</label>
+      <input type="file" id="file" accept=".csv" />
+
+      <div class="row">
+        <button id="run">推論する</button>
+      </div>
+
+      <p id="msg" class="message"></p>
+    </section>
+  </main>
+
+  <script>
+    const msg = document.getElementById("msg");
+
+    document.getElementById("run").onclick = async () => {
+      const fileInput = document.getElementById("file");
+      const file = fileInput.files?.[0];
+
+      if (!file) {
+        msg.textContent = "CSVファイルを選んでください";
+        msg.className = "message error";
+        return;
+      }
+
+      msg.textContent = "推論中...";
+      msg.className = "message";
+
+      const form = new FormData();
+      form.append("file", file);
+
+      const res = await fetch("/api/predict", {
+        method: "POST",
+        body: form
+      });
+
+      if (!res.ok) {
+        const text = await res.text();
+        msg.textContent = `失敗: ${res.status} ${text}`;
+        msg.className = "message error";
+        return;
+      }
+
+      // 返ってきたCSVをダウンロード
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "predictions.csv";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+
+      URL.revokeObjectURL(url);
+      msg.textContent = "完了！predictions.csv をダウンロードしました";
+      msg.className = "message success";
+    };
+  </script>
+
+</body>
+</html>
